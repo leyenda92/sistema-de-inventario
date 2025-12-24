@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema de Inventario</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<h1>📦 Sistema de Inventario</h1>
+
+<div class="card">
+  <h2>📊 Dashboard</h2>
+  <p>Total productos: <strong id="total-productos">0</strong></p>
+  <p>Stock bajo: <strong id="stock-bajo">0</strong></p>
+</div>
+
+<div class="card">
+  <h2>📋 Productos</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th>Stock</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-productos"></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>🔌 Integración Externa</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Producto</th>
+        <th>Stock</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-integracion"></tbody>
+  </table>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+async function cargarProductos() {
+  const res = await fetch(`${API}/productos`);
+  const productos = await res.json();
+
+  document.getElementById('total-productos').textContent = productos.length;
+
+  let stockBajo = 0;
+  const tbody = document.getElementById('tabla-productos');
+  tbody.innerHTML = '';
+
+  productos.forEach(p => {
+    const bajo = p.stock_actual <= (p.stock_minimo || 5);
+    if (bajo) stockBajo++;
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${p.codigo}</td>
+        <td>${p.nombre}</td>
+        <td>${p.stock_actual}</td>
+        <td>
+          <span class="badge ${bajo ? 'low' : 'ok'}">
+            ${bajo ? 'STOCK BAJO' : 'OK'}
+          </span>
+        </td>
+      </tr>
+    `;
+  });
+
+  document.getElementById('stock-bajo').textContent = stockBajo;
+}
+
+async function cargarIntegracion() {
+  const res = await fetch(`${API}/integration/productos`);
+  const data = await res.json();
+
+  const tbody = document.getElementById('tabla-integracion');
+  tbody.innerHTML = '';
+
+  data.forEach(p => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${p.codigo}</td>
+        <td>${p.nombre}</td>
+        <td>${p.stock_actual}</td>
+      </tr>
+    `;
+  });
+}
+
+cargarProductos();
+cargarIntegracion();
+</script>
+
+</body>
+</html>
